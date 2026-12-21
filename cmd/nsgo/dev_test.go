@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/nsgo-dev/nsgo/internal/fullmatrix"
 )
 
 func TestDevDebugOptions(t *testing.T) {
@@ -164,6 +166,7 @@ func TestNativeSessionFollowsTheHost(t *testing.T) {
 }
 
 func TestWindowsDevBuildKeepsThePreviousExecutable(t *testing.T) {
+	fullmatrix.Skip(t, "for Windows")
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
 		"go.mod":  "module windowsdevprobe\n\ngo 1.26\n",
