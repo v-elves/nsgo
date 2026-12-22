@@ -123,7 +123,7 @@ name: Hello
 id: dev.example.hello   # the bundle ID; without it, dev.nsgo. and the name's letters and digits
 # package: hello        # overrides the package slug used for installers, Linux packages, /opt/<slug> and /usr/bin/<slug>
 version: 0.1.0
-build_number: 1         # CFBundleVersion and Android's versionCode; else from version
+build_number: 1         # CFBundleVersion and Android's versionCode; else from version, whose fourth number versionCode leaves out
 # copyright: © 2026 Example  # the Windows executable's details and installer, and the macOS About panel
 # licenses: { unknown: error, copyleft: warn, allow: [example.org/reviewed-module], notices: [{ path: THIRD_PARTY_NOTICES.md }, { name: Fox model, license: CC-BY-4.0, author: Example Studio, source: https://example.com/fox }] }  # license checks and extra non-Go asset notices bundled into THIRD_PARTY_NOTICES.txt and core.ThirdPartyNotices()
 # appearance: dark      # light or dark whatever the system's
@@ -183,6 +183,8 @@ build:
 # android: { background_motion: true }  # explicit finite motion shortService; streams also need a notification title
 # android: { loopback_cleartext: true }  # allow plain HTTP to loopback in the APK and App Bundle
 # android: { allow_backup: false }  # keep the app's data out of Android's backups and device-to-device transfers (android:allowBackup="false" and data extraction rules)
+# android: { min_sdk: 30 }  # the oldest API level the APK, App Bundle and development host install on (minSdkVersion), from 28, the default, to target_sdk
+# android: { screen_orientation: landscape }  # the launcher activity's android:screenOrientation from a cold launch, one of Android's values such as portrait, sensorLandscape or fullUser
 # android: { play_integrity_project: 123456789012 }  # Google Cloud project number for attest.IntegrityToken (Play Integrity Standard API)
 # android: { play_games: { server_client_id: 1234567890-abc.apps.googleusercontent.com } }  # OAuth 2.0 web client ID for gameservices.IdentityProof on Android
 # android: { channels: { appgallery: { app_id: "100123456" }, xiaomi: { min_sdk: 29, exclude_resources: [play-only/] }, oppo: {}, vivo: {}, taptap: {} } }  # per-store Android APK channels for -android-channel and mobile.InstallChannel
@@ -207,6 +209,7 @@ build:
 # plugins: { github.com/nsgo-dev/nsgo-tsx/cmd/nsgo-tsx: { limits: default } }  # tools go.mod declares that join build, dev, check and test, with their settings: see Plugins
 # web: { url: https://example.com/, description: One or two sentences, image: assets/share.jpg, locale: en_US }  # static index.html description, canonical link, Open Graph and Twitter card metadata
 # web: { base: /app/, storage: indexeddb, head: [{ script: { src: https://game-cdn.poki.com/scripts/v2/poki-sdk.js } }], offline: { precache: [resources/level1/**], runtime: cache-first } }  # the web target's (web.md)
+# web: { mount: manual, head: [{ script: { src: boot.js, type: module } }] }  # index.html leaves mounting the app to a module of the app's own, which reads nsgo.json (web.md#mount-the-app-yourself)
 # miniprogram: { appid: { wechat: wx0123456789abcdef, alipay: "2021000000000000" }, custom_navigation: false, subpackages: [{ name: art, resources: [art], preload: false }] }  # the mini programs'
 # minigame: { appid: { wechat: wx0123456789abcdef }, orientation: landscape, ios_high_performance: false, webgl: false, subpackages: [{ name: levels, resources: [levels], preload: false }] }  # the mini games'
 # web: { orientation: landscape, storage: indexeddb, offline: true }  # the web build's manifest orientation (any, portrait or landscape), storage and offline worker

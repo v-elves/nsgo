@@ -18,6 +18,12 @@ Serve the output folder over HTTP. Cache generated files with content hashes for
 - A release writes `.wasm.gzip` beside `.wasm` and decodes it in the browser with `DecompressionStream`, so static hosts that do not negotiate `Content-Encoding` still transfer the compressed module. Hosts that also send `Content-Encoding: gzip` keep working; `.wasm.br` and `.wasm.gz` remain for servers that negotiate encoding on `.wasm`.
 - Choose the client-decoded copy with `web.compress` in `nsgo.yaml`: `gzip` (default), `brotli` (uses `DecompressionStream("br")` where available and falls back to plain `.wasm`), or `off`.
 
+To run a finished build as a host serves it, such as for end-to-end tests or a preview environment, use `nsgo serve`. It serves the folder with the module negotiation of `nsgo dev`, the cache headers of [caching and repeat visits](#caching-and-repeat-visits) and each `-header` on every response, the module and its compressed copies included. It listens on `-addr` (`127.0.0.1:8080` by default) alone, and exits with an error naming what holds the port rather than move to another:
+
+```sh
+nsgo serve -addr 127.0.0.1:5184 -header "Content-Security-Policy: frame-ancestors https://portal.example" dist/Game-1.0.0-web
+```
+
 ## Fixed-path files
 
 Put `robots.txt`, `.well-known/security.txt` or other files that need stable URLs in `public/` beside `nsgo.yaml`. `nsgo build -target web` copies the bytes and relative paths to the output root without hashing their names; `nsgo dev -target web` serves the same files. If there is no `public/` directory, nothing is copied.
@@ -137,13 +143,38 @@ web:
 
 `script` accepts `src` plus `type`, `async`, `defer`, `nomodule`, `integrity`, `crossorigin`, `referrerpolicy`, `fetchpriority` and `data-*` attributes; `meta` takes one of `name`, `property` or `http-equiv` with `content` and optional `media`; `link` takes `rel`, `href` and standard link attributes.
 
-A `<meta>` cannot set what only a response header can, such as a Content-Security-Policy's `frame-ancestors`, or `Cross-Origin-Opener-Policy`, and it covers the page alone, not the `.wasm` or the worker. Under `nsgo dev`, put those in `dev.headers`, which the dev server sends with the page, the `.wasm` and its chunks, the worker and resources, so the app runs under the policy of the site that embeds it; in production, the host that serves the build sets them:
+A `<meta>` cannot set what only a response header can, such as a Content-Security-Policy's `frame-ancestors`, or `Cross-Origin-Opener-Policy`, and it covers the page alone, not the `.wasm` or the worker. Under `nsgo dev`, put those in `dev.headers`, which the dev server sends with the page, the `.wasm` and its chunks, the worker and resources, so the app runs under the policy of the site that embeds it; `nsgo serve -header` sends them with a finished build, and in production the host that serves the build sets them:
 
 ```yaml
 dev:
   headers:
     Content-Security-Policy: "frame-ancestors https://portal.example"
 ```
+
+## Mount the app yourself
+
+`index.html` mounts the app as soon as it loads. A page that must do something first, such as check whom it trusts or hand over a portal's locale, sets `web.mount: manual` and mounts the app from a module of its own:
+
+```yaml
+web:
+  mount: manual
+  head:
+    - script:
+        src: boot.js
+        type: module
+```
+
+```js
+// public/boot.js
+const url = new URL("nsgo.json", document.baseURI);
+const config = await (await fetch(url)).json();
+const { mount } = await import(new URL(config.loader, url).href);
+await mount(null, url.href, { config, locale: "ja-JP" });
+```
+
+- The build writes the same page, `nsgo.json` and files, without the module that mounts the app.
+- `nsgo.json` is the configuration the generated page mounts with. `mount` takes the options of [Embedding](embedding.md#web), and a rejected mount is the module's to show.
+- `web.offline` needs the generated page, which registers its service worker, so it cannot be combined with `web.mount: manual`.
 
 ## Offline web packages
 
